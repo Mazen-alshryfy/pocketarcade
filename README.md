@@ -16,6 +16,7 @@ account, no ads, no tracking. Add it to your home screen and it keeps working of
 | **Snake** — eat, grow, don’t bite your tail | Swipe or on-screen arrow pad | Arrow keys / WASD |
 | **Brick Breaker** — clear every brick, level after level | Drag paddle, tap to launch | ← → move, Space launches |
 | **Pong vs. CPU** — beat the computer set after set | Drag your paddle | ← → or A / D |
+| **Tile Fuse** — slide the board, fuse matching tiles, climb the levels | Swipe or on-screen arrow pad | Arrow keys / WASD |
 
 In every game, <kbd>P</kbd> or <kbd>Esc</kbd> pauses and <kbd>Space</kbd> starts. Games pause automatically when you
 switch away and only resume when you choose to.

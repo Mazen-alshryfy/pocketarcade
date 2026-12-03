@@ -97,6 +97,32 @@ export const games: GameMeta[] = [
     ),
     load: () => import('../games/pong'),
   },
+  {
+    id: 'tile-fuse',
+    title: 'Tile Fuse',
+    description: 'Slide the board, fuse matching tiles, climb the levels.',
+    width: 480,
+    height: 480,
+    controls: { touch: 'Swipe or use the arrow pad', keyboard: 'Arrow keys or WASD' },
+    input: { swipe: true, dpad: true },
+    scoreLabel: 'points',
+    preview: svg(
+      <>
+        {[0, 1, 2, 3, 4].map((r) =>
+          [0, 1, 2, 3, 4].map((c) => (
+            <rect key={`${r}-${c}`} x={35 + c * 10.5} y={14 + r * 10.5} width="9" height="9" rx="1.5" fill={C.panel} />
+          )),
+        )}
+        <rect x="35" y="14" width="9" height="9" rx="1.5" fill="#1e3a6e" />
+        <rect x="45.5" y="14" width="9" height="9" rx="1.5" fill="#1e3a6e" />
+        <rect x="56" y="24.5" width="9" height="9" rx="1.5" fill={C.teal} />
+        <rect x="66.5" y="35" width="9" height="9" rx="1.5" fill={C.cyan} />
+        <rect x="77" y="45.5" width="9" height="9" rx="1.5" fill={C.amber} />
+        <rect x="45.5" y="56" width="9" height="9" rx="1.5" fill="#2b5a9e" />
+      </>,
+    ),
+    load: () => import('../games/tile-fuse'),
+  },
 ];
 
 export const getGame = (id: string): GameMeta | undefined => games.find((g) => g.id === id);
