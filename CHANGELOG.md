@@ -2,6 +2,18 @@
 
 All notable changes are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-12-04
+
+### Added
+
+- **Share** button on every game-over screen: uses the phone's share sheet, or copies to the clipboard on desktop.
+  Includes your streak and a link straight to the game.
+- **Prism share card**: a spoiler-free daily result, one gem per puzzle (💎 at par, 🔷 close, 🔹 solved).
+- **Daily streaks** (stored on your device): a 🔥 streak badge on the home screen.
+- **Link previews**: Open Graph / Twitter card image and tags, so shared links show a proper preview.
+- Structured data (schema.org `WebApplication`) and a crawler-readable game list shown before the app loads.
+- README demo GIF and game screenshots, generated from the real app with `npm run media`.
+
 ## [0.4.0] — 2026-12-04
 
 Usability pass for phones and computers.

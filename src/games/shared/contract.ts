@@ -32,6 +32,11 @@ export interface GameContext {
   onGameOver(finalScore: number): void;
   /** Optional short status text shown in the HUD (e.g. "Lives 3", "Level 2"). */
   onStatus?(status: string): void;
+  /**
+   * Optional custom text for the Share button, set before onGameOver
+   * (e.g. a spoiler-free daily result). The host appends the game link.
+   */
+  onShareText?(text: string): void;
 }
 
 export interface Game {

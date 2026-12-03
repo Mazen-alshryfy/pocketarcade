@@ -45,6 +45,7 @@ Then in Chrome DevTools → *Application* you can inspect the manifest and servi
 | `npm run build` | Type-check and build to `dist/` (includes `sw.js`) |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run icons` | Regenerate PNG/SVG icons from `scripts/generate-icons.mjs` |
+| `npm run media` | Regenerate the link-preview image, README GIF and screenshots (see below) |
 
 ### Environment variables (build time)
 
@@ -52,6 +53,18 @@ Then in Chrome DevTools → *Application* you can inspect the manifest and servi
 | --- | --- | --- |
 | `BASE_PATH` | `/` | Public base path. CI sets `/<repo>/` for GitHub Pages. |
 | `VITE_REPO_URL` | *(empty)* | Repository URL used for footer links. CI sets it automatically. |
+| `VITE_SITE_URL` | official site | Absolute site URL used in link-preview tags. CI sets it for your fork. |
+
+### Marketing media
+
+`npm run media` starts a Vite dev server, drives the real app in headless Chrome and writes:
+
+- `public/og-image.png` — the 1200×630 link-preview image referenced by `index.html`
+- `docs/media/social-preview.png` — 1280×640 image for **GitHub → Settings → Social preview** (upload manually)
+- `docs/media/games.png` and `docs/media/demo.gif` — README media
+
+It needs Google Chrome (set `CHROME_PATH` if it isn't at `/usr/bin/google-chrome`). Re-run it after visual changes.
+Gameplay is steered with the games' own logic plus a dev-only Orbit Hop state hook that Vite strips from production.
 
 ### Testing on a phone
 

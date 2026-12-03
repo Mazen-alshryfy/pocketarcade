@@ -1,12 +1,15 @@
 import { featuredGame, games, getGame } from '../registry';
 import { getBestScore } from '../storage/scores';
 import { getRecentGames } from '../storage/recent';
+import { getStreak, playedToday } from '../storage/streaks';
 import { GameCard } from './GameCard';
 import { href } from './router';
 import { t } from './strings';
 
 export function Home() {
   const featured = featuredGame();
+  const streak = getStreak('play');
+  const doneToday = playedToday('play');
   const recent = getRecentGames()
     .map(getGame)
     .filter((g): g is NonNullable<typeof g> => !!g);
@@ -16,6 +19,13 @@ export function Home() {
       <section className="hero" aria-labelledby="tagline">
         <h1 id="tagline">{t.tagline}</h1>
         <p className="muted">Free classic games. No account, no ads — and they keep working offline.</p>
+        {streak.count > 0 && (
+          <p className={`streak${doneToday ? ' done' : ''}`}>
+            <strong>{t.streak(streak.count)}</strong>
+            <span className="muted"> · {doneToday ? t.streakDone : t.streakKeep}</span>
+            {streak.best > streak.count && <span className="muted"> · {t.streakBest(streak.best)}</span>}
+          </p>
+        )}
       </section>
 
       <section aria-label={t.gameOfTheDay}>

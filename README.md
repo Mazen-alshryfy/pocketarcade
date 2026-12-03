@@ -7,7 +7,11 @@ account, no ads, no tracking. Add it to your home screen and it keeps working of
 
 ▶ **Play now: https://slightlabs.github.io/pocketarcade/**
 
-<!-- Demo GIF / screenshots: add docs/media/demo.gif and docs/media/*.png, then reference them here. -->
+<p align="center">
+  <img src="docs/media/demo.gif" alt="PocketArcade on a phone: opening Orbit Hop and hopping between planets, solving a Prism light puzzle, and sliding tiles in Tile Fuse" width="300">
+</p>
+
+![All six games: Orbit Hop, Prism, Tile Fuse, Brick Breaker, Snake and Pong](docs/media/games.png)
 
 ## Games
 
@@ -32,6 +36,7 @@ you choose to.
 - **Offline-first** — after the first visit the app and all games are cached on your device.
 - **Private by default** — best scores and settings are stored only in your browser. No accounts, analytics or
   network calls are needed to play. (Clearing browser data removes them.)
+- **Daily streaks & sharing** — keep a daily streak going, and share your score (or your spoiler-free Prism result) from the game-over screen.
 - **Daily puzzle** — Prism serves the same five puzzles to everyone each day, generated on your device (works offline).
 - **Accessible** — keyboard and touch controls for every game, labelled buttons, visible focus, reduced-motion support.
 - **Fully static / serverless** — no backend; it is hosted on GitHub Pages.

@@ -229,6 +229,30 @@ h2 {
 }
 
 /* ---------- Home ---------- */
+.streak {
+  display: inline-block;
+  margin: 0.75rem 0 0 !important;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  font-size: 0.9rem;
+  max-width: none !important;
+}
+.streak.done {
+  background: rgba(45, 212, 191, 0.08);
+  border-color: rgba(45, 212, 191, 0.45);
+}
+.share-fallback {
+  width: min(100%, 30ch);
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--text);
+  font: 0.85rem/1.4 var(--font-display);
+  resize: none;
+}
 .hero {
   padding: 1.5rem 0 1rem;
 }

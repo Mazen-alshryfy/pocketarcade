@@ -74,6 +74,8 @@ export default function createMyGame(ctx: GameContext): Game {
 - For phones, add short `haptic(ctx.settings.vibration, ms)` pulses on key moments (sparingly). The host already
   vibrates on game over.
 - Optional `ctx.onStatus('Level 2 · Lives 3')` shows a text status line under the HUD.
+- Optional `ctx.onShareText(text)` (before `onGameOver`) customises the Share button text; the host adds the
+  streak and a link. Without it, players share their score.
 
 ### Input
 

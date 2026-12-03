@@ -5,6 +5,8 @@ import { haptic } from '../games/shared/sound';
 import { getGame, type GameMeta } from '../registry';
 import { markPlayed } from '../storage/recent';
 import { getBestScore, submitScore } from '../storage/scores';
+import { recordDay } from '../storage/streaks';
+import { gameUrl, shareResult, type ShareOutcome } from './share';
 import { useFullscreen, useWakeLock } from './device';
 import { usePreferences } from './preferences';
 import { href } from './router';
@@ -45,6 +47,9 @@ function GameHost({ meta }: { meta: GameMeta }) {
   const [best, setBest] = useState(() => getBestScore(meta.id));
   const [hudStatus, setHudStatus] = useState('');
   const [newBest, setNewBest] = useState(false);
+  const [shareText, setShareText] = useState<string | null>(null);
+  const [shareOutcome, setShareOutcome] = useState<ShareOutcome | null>(null);
+  const [streakDays, setStreakDays] = useState(0);
   const fullscreen = useFullscreen();
   useWakeLock(status === 'running');
 
@@ -85,6 +90,8 @@ function GameHost({ meta }: { meta: GameMeta }) {
     if (!g) return;
     g.reset();
     setNewBest(false);
+    setShareText(null);
+    setShareOutcome(null);
     g.start();
     setStatus('running');
     canvasRef.current?.focus({ preventScroll: true });
@@ -138,7 +145,10 @@ function GameHost({ meta }: { meta: GameMeta }) {
           settings: settingsRef.current,
           onScore: setScore,
           onStatus: setHudStatus,
+          onShareText: setShareText,
           onGameOver(finalScore) {
+            recordDay('play');
+            setStreakDays(recordDay(`game:${meta.id}`).count);
             setScore(finalScore);
             const isBest = finalScore > 0 && submitScore(meta.id, finalScore);
             setNewBest(isBest);
@@ -273,6 +283,14 @@ function GameHost({ meta }: { meta: GameMeta }) {
       <span aria-hidden="true">{glyph}</span>
     </button>
   );
+
+  const baseShare = shareText ?? t.shareDefault(score, meta.title);
+  const fullShareText = streakDays >= 2 ? `${baseShare}\n${t.streak(streakDays)}` : baseShare;
+  const share = async () => {
+    setShareOutcome(
+      await shareResult({ title: `${meta.title} · PocketArcade`, text: fullShareText, url: gameUrl(meta.id) }),
+    );
+  };
 
   const hideCursor = status === 'running' && !!meta.input.track && !meta.input.precise;
 
@@ -411,10 +429,32 @@ function GameHost({ meta }: { meta: GameMeta }) {
                       <button type="button" className="btn btn-accent btn-lg" onClick={restart} autoFocus>
                         {t.playAgain}
                       </button>
+                      <button type="button" className="btn btn-ghost btn-lg" onClick={() => void share()}>
+                        <span aria-hidden="true">↗</span> {t.share}
+                      </button>
                       <a className="btn btn-ghost btn-lg" href={href.home()}>
                         {t.home}
                       </a>
                     </div>
+                    {shareOutcome === 'copied' && (
+                      <p className="small" role="status">
+                        {t.copied}
+                      </p>
+                    )}
+                    {shareOutcome === 'failed' && (
+                      <>
+                        <p className="small" role="status">
+                          {t.shareFailed}
+                        </p>
+                        <textarea
+                          className="share-fallback"
+                          readOnly
+                          rows={3}
+                          value={`${fullShareText}\n${gameUrl(meta.id)}`}
+                          onFocus={(e) => e.currentTarget.select()}
+                        />
+                      </>
+                    )}
                   </>
                 )}
               </div>

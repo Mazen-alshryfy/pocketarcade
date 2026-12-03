@@ -43,6 +43,7 @@ export default function createPrism(ctx: GameContext): Game {
   let traced: TraceResult = trace(puzzle);
   let moves = 0;
   let total = 0;
+  let results: number[] = [];
   let cursor = { x: 0, y: 0 };
   let cursorVisible = false;
   let celebrate = 0;
@@ -52,6 +53,12 @@ export default function createPrism(ctx: GameContext): Game {
   function makePuzzle(i: number): Puzzle {
     return generatePuzzle(DAILY_SPECS[i]!, createRng(seed * 31 + i));
   }
+
+  /** Spoiler-free result: one gem per puzzle (💎 par, 🔷 close, 🔹 solved). */
+  const shareCard = () => {
+    const gems = results.map((p) => (p >= 100 ? '💎' : p >= 80 ? '🔷' : '🔹')).join('');
+    return [`PocketArcade Prism · ${label}`, `${gems}  ${total}/${DAILY_SPECS.length * 100}`].join('\n');
+  };
 
   const cellSize = () => (W - PAD * 2) / puzzle.size;
 
@@ -82,6 +89,7 @@ export default function createPrism(ctx: GameContext): Game {
           status();
           loop.stop();
           render();
+          ctx.onShareText?.(shareCard());
           ctx.onGameOver(total);
         }
       }
@@ -100,6 +108,7 @@ export default function createPrism(ctx: GameContext): Game {
     if (isSolved(puzzle, traced)) {
       const pts = puzzlePoints(moves, puzzle.par);
       total += pts;
+      results.push(pts);
       ctx.onScore(total);
       celebrate = ctx.settings.reducedMotion ? 0.6 : CELEBRATE_S;
       beep(ctx.settings.sound, 660, 90, 'triangle');
@@ -268,6 +277,7 @@ export default function createPrism(ctx: GameContext): Game {
   const reset = () => {
     loop.stop();
     total = 0;
+    results = [];
     finished = false;
     celebrate = 0;
     cursorVisible = false;

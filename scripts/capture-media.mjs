@@ -1,0 +1,407 @@
+// Captures marketing media from the real app:
+//   public/og-image.png          1200x630 link-preview image
+//   docs/media/social-preview.png 1280x640 GitHub social preview (upload in repo Settings)
+//   docs/media/games.png          screenshot grid of every game
+//   docs/media/demo.gif           short phone gameplay loop
+//
+// Usage: npm run media   (set CHROME_PATH if Chrome isn't at /usr/bin/google-chrome)
+//
+// Gameplay is planned with the games' own logic modules (loaded from the Vite
+// dev server) and a fixed browser clock, so the demo never shows a failed run.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { createServer } from 'vite';
+import { chromium } from 'playwright-core';
+import gifenc from 'gifenc';
+
+const { GIFEncoder, applyPalette, quantize } = gifenc;
+
+const PORT = 5199;
+const URL = `http://localhost:${PORT}/`;
+const FIXED_TIME = new Date('2026-12-04T10:00:00');
+
+mkdirSync('docs/media', { recursive: true });
+
+// ---------------------------------------------------------------- helpers
+function decodePng(buf) {
+  // Minimal decoder for Chrome screenshots: 8-bit RGB/RGBA, non-interlaced.
+  let pos = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString('ascii', pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+      if (data[8] !== 8 || data[12] !== 0) throw new Error('Unsupported PNG');
+    } else if (type === 'IDAT') idat.push(data);
+    pos += 12 + len;
+  }
+  const bpp = colorType === 6 ? 4 : 3;
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  const out = new Uint8Array(width * height * 4);
+  const prev = new Uint8Array(stride);
+  const cur = new Uint8Array(stride);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? cur[x - bpp] : 0;
+      const b = prev[x];
+      const c = x >= bpp ? prev[x - bpp] : 0;
+      let v = line[x];
+      if (f === 1) v += a;
+      else if (f === 2) v += b;
+      else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      cur[x] = v & 255;
+    }
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      out[o] = cur[x * bpp];
+      out[o + 1] = cur[x * bpp + 1];
+      out[o + 2] = cur[x * bpp + 2];
+      out[o + 3] = 255;
+    }
+    prev.set(cur);
+  }
+  return { width, height, data: out };
+}
+
+function writeGif(path, frames) {
+  const { width, height } = frames[0];
+  // One shared palette (sampled from all frames) keeps colours stable.
+  const sampleStep = 7;
+  const sample = new Uint8Array(Math.ceil((width * height) / sampleStep) * 4 * frames.length);
+  let si = 0;
+  for (const f of frames)
+    for (let i = 0; i < width * height; i += sampleStep) {
+      sample.set(f.data.subarray(i * 4, i * 4 + 4), si);
+      si += 4;
+    }
+  const palette = quantize(sample.subarray(0, si), 255);
+  const transparentIndex = palette.length;
+  const fullPalette = [...palette, [0, 0, 0]];
+  const gif = GIFEncoder();
+  let prev = null;
+  frames.forEach((f, n) => {
+    const index = applyPalette(f.data, palette);
+    if (prev) {
+      // Unchanged pixels become transparent so only changes are stored.
+      for (let i = 0; i < index.length; i++) if (index[i] === prev[i]) index[i] = transparentIndex;
+    }
+    gif.writeFrame(index, width, height, {
+      palette: fullPalette,
+      delay: f.delay,
+      transparent: n > 0,
+      transparentIndex,
+      dispose: 1,
+      repeat: 0,
+    });
+    if (!prev) prev = applyPalette(f.data, palette);
+    else {
+      const full = applyPalette(f.data, palette);
+      prev = full;
+    }
+  });
+  gif.finish();
+  writeFileSync(path, gif.bytes());
+}
+
+const chromePath = process.env.CHROME_PATH ?? (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+
+// ---------------------------------------------------------------- start
+const server = await createServer({ server: { port: PORT, strictPort: true }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+
+async function newPhone(scale = 2, size = { width: 390, height: 700 }) {
+  const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: scale, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(FIXED_TIME);
+  // Skip the "ready to work offline" banner and seed a modest streak for the home screen.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'pocketarcade:v1:streaks',
+      JSON.stringify({ play: { count: 4, best: 6, last: '2026-12-03' } }),
+    );
+  });
+  return { ctx, page };
+}
+
+async function openGame(page, id) {
+  await page.goto(`${URL}#/play/${id}`);
+  await page.getByRole('button', { name: 'Start', exact: true }).waitFor();
+}
+
+const press = (page, key) => page.keyboard.press(key);
+
+/**
+ * Start Orbit Hop and autopilot it: launch whenever the satellite is aimed
+ * squarely at the next planet. Uses a dev-only state hook, so it reacts to the
+ * real game instead of pre-planned timings. Resolves with planets reached.
+ */
+function autopilotOrbit(page, hops) {
+  return page.evaluate(
+    (hops) =>
+      new Promise((resolve) => {
+        const key = (k) => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+          window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));
+        };
+        key(' '); // start
+        const deadline = performance.now() + 20000;
+        const tick = () => {
+          const s = window.__orbitHopState?.();
+          if (!s || s.over || performance.now() > deadline) return resolve(s?.maxIndex ?? 0);
+          if (s.maxIndex >= hops) return setTimeout(() => resolve(s.maxIndex), 700);
+          if (!s.flying) {
+            const dir = Math.sign(s.omega) || 1;
+            const vx = -Math.sin(s.angle) * dir;
+            const vy = Math.cos(s.angle) * dir;
+            const t = s.planets[s.current + 1];
+            const rx = t.x - s.sat.x;
+            const ry = t.y - s.sat.y;
+            if (rx * vx + ry * vy > 0 && Math.abs(rx * vy - ry * vx) < t.orbit * 0.25) key(' ');
+          }
+          requestAnimationFrame(tick);
+        };
+        // Let the satellite circle once so the orbit is visible before the first hop.
+        setTimeout(() => requestAnimationFrame(tick), 900);
+      }),
+    hops,
+  );
+}
+
+/** Mirror flips that solve Prism slot `slot` from its scrambled start. */
+async function planPrism(page, slot) {
+  return page.evaluate(async (slot) => {
+    const P = await import('/src/games/prism/logic.ts');
+    const { createRng } = await import('/src/games/shared/math.ts');
+    const { dailySeed } = await import('/src/games/shared/daily.ts');
+    const pz = P.generatePuzzle(P.DAILY_SPECS[slot], createRng(dailySeed() * 31 + slot));
+    const flips = [];
+    pz.cells.forEach((c, i) => c.kind === 'mirror' && c.slash !== pz.solution.get(i) && flips.push(i));
+    const mixed = pz.cells.some((c) => c.kind === 'target' && [3, 5, 6, 7].includes(c.need));
+    return { size: pz.size, flips, mixed };
+  }, slot);
+}
+
+async function tapCell(page, size, idx) {
+  const box = await page.locator('canvas').boundingBox();
+  const pad = (16 / 480) * box.width;
+  const cell = (box.width - 2 * pad) / size;
+  const x = box.x + pad + ((idx % size) + 0.5) * cell;
+  const y = box.y + pad + (Math.floor(idx / size) + 0.5) * cell;
+  await page.touchscreen.tap(x, y);
+}
+
+// ---------------------------------------------------------------- 1. game shots
+const shots = {};
+{
+  const { page } = await newPhone(2);
+
+  await openGame(page, 'snake');
+  await press(page, 'Space');
+  await page.waitForTimeout(500);
+  await press(page, 'ArrowUp');
+  await page.waitForTimeout(450);
+  await press(page, 'ArrowRight');
+  await page.waitForTimeout(250);
+  shots.snake = await page.locator('canvas').screenshot();
+
+  await openGame(page, 'brick-breaker');
+  await press(page, 'Space');
+  await press(page, 'Space');
+  await page.waitForTimeout(1300);
+  shots['brick-breaker'] = await page.locator('canvas').screenshot();
+
+  await openGame(page, 'pong');
+  await press(page, 'Space');
+  await page.waitForTimeout(1700);
+  shots.pong = await page.locator('canvas').screenshot();
+
+  await openGame(page, 'tile-fuse');
+  await press(page, 'Space');
+  for (let i = 0; i < 40; i++) {
+    await press(page, ['ArrowLeft', 'ArrowDown', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowDown'][i % 6]);
+    await page.waitForTimeout(i < 34 ? 30 : 260);
+  }
+  shots['tile-fuse'] = await page.locator('canvas').screenshot();
+
+  await openGame(page, 'orbit-hop');
+  await autopilotOrbit(page, 2);
+  shots['orbit-hop'] = await page.locator('canvas').screenshot();
+
+  // Prism: solve puzzles until one with colour mixing, then show it nearly solved.
+  await openGame(page, 'prism');
+  await press(page, 'Space');
+  for (let slot = 0; slot < 5; slot++) {
+    const plan = await planPrism(page, slot);
+    const showcase = plan.mixed || slot === 3;
+    const toTap = showcase ? plan.flips.slice(0, -1) : plan.flips;
+    for (const i of toTap) {
+      await tapCell(page, plan.size, i);
+      await page.waitForTimeout(80);
+    }
+    if (showcase) break;
+    await page.waitForTimeout(1400); // celebration, then next puzzle loads
+  }
+  await page.waitForTimeout(200);
+  shots.prism = await page.locator('canvas').screenshot();
+  await page.context().close();
+}
+
+const dataUrl = (buf) => `data:image/png;base64,${buf.toString('base64')}`;
+const favicon = `data:image/svg+xml;base64,${readFileSync('public/favicon.svg').toString('base64')}`;
+const order = ['orbit-hop', 'prism', 'tile-fuse', 'brick-breaker', 'snake', 'pong'];
+const titles = {
+  'orbit-hop': 'Orbit Hop',
+  prism: 'Prism',
+  'tile-fuse': 'Tile Fuse',
+  'brick-breaker': 'Brick Breaker',
+  snake: 'Snake',
+  pong: 'Pong vs. CPU',
+};
+
+// ---------------------------------------------------------------- 2. preview images
+function previewHtml(w, h) {
+  const tiles = order
+    .map(
+      (id, i) =>
+        `<img src="${dataUrl(shots[id])}" style="grid-area:t${i};width:100%;height:100%;min-height:0;object-fit:contain;background:#070e22;border-radius:14px;border:2px solid #2a3f73;box-shadow:0 10px 30px rgba(0,0,0,.45)">`,
+    )
+    .join('');
+  return `<!doctype html><html><body style="margin:0;width:${w}px;height:${h}px;overflow:hidden;
+    background:radial-gradient(900px 500px at 15% 0%,rgba(45,212,191,.18),transparent),radial-gradient(700px 500px at 100% 100%,rgba(251,191,36,.12),transparent),#0b1530;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#e6edf7;display:flex;align-items:center">
+    <div style="flex:0 0 46%;padding-left:${Math.round(w * 0.055)}px;box-sizing:border-box">
+      <div style="display:flex;align-items:center;gap:18px"><img src="${favicon}" width="76" height="76">
+        <span style="font:700 52px ui-monospace,Menlo,Consolas,monospace;letter-spacing:-1px">PocketArcade</span></div>
+      <div style="font:700 44px ui-monospace,Menlo,Consolas,monospace;margin:34px 0 18px;line-height:1.15">Tiny games.<br>Play anywhere.</div>
+      <div style="font-size:24px;color:#9fb0d0;line-height:1.5">Free &amp; open source · Works offline<br>No account · No ads · No tracking</div>
+      <div style="margin-top:30px;display:inline-block;padding:12px 22px;border-radius:12px;background:#2dd4bf;color:#062a26;font-weight:700;font-size:24px">▶ Play in your browser</div>
+    </div>
+    <div style="flex:1;height:${Math.round(h * 0.84)}px;margin-right:${Math.round(w * 0.045)}px;display:grid;gap:14px;
+      grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);grid-template-areas:'t0 t1 t2' 't3 t4 t5'">${tiles}</div>
+  </body></html>`;
+}
+
+async function renderHtml(html, w, h, path) {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  await page.setContent(html);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path });
+  await page.close();
+}
+
+await renderHtml(previewHtml(1200, 630), 1200, 630, 'public/og-image.png');
+await renderHtml(previewHtml(1280, 640), 1280, 640, 'docs/media/social-preview.png');
+
+// ---------------------------------------------------------------- 3. games grid
+{
+  const cards = order
+    .map(
+      (id) => `<figure style="margin:0;background:#16264d;border:1px solid #2a3f73;border-radius:16px;overflow:hidden">
+        <div style="height:300px;background:#070e22;display:flex;align-items:center;justify-content:center">
+          <img src="${dataUrl(shots[id])}" style="max-width:100%;max-height:100%"></div>
+        <figcaption style="padding:12px 16px;font:700 20px ui-monospace,Menlo,Consolas,monospace">${titles[id]}</figcaption></figure>`,
+    )
+    .join('');
+  await renderHtml(
+    `<!doctype html><html><body style="margin:0;padding:24px;background:#0b1530;color:#e6edf7;font-family:system-ui">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">${cards}</div></body></html>`,
+    1200,
+    760,
+    'docs/media/games.png',
+  );
+}
+
+// ---------------------------------------------------------------- 4. demo GIF
+{
+  const { page } = await newPhone(1, { width: 360, height: 640 });
+  const frames = [];
+  const grab = async (delay) => {
+    const png = await page.screenshot();
+    frames.push({ ...decodePng(png), delay });
+  };
+  const record = async (ms, fps = 12) => {
+    const end = Date.now() + ms;
+    let last = Date.now();
+    while (Date.now() < end) {
+      const png = await page.screenshot();
+      const now = Date.now();
+      frames.push({ ...decodePng(png), delay: Math.max(40, now - last) });
+      last = now;
+      const wait = 1000 / fps - (Date.now() - now);
+      if (wait > 0) await page.waitForTimeout(wait);
+    }
+  };
+
+  // Home screen
+  await page.goto(URL);
+  await page.waitForTimeout(400);
+  await grab(1400);
+
+  // Orbit Hop: open from the home screen and hop a few planets. Screenshots can
+  // stall the page, so verify the result and retry the segment if a hop missed.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const segment = frames.length;
+    if (attempt === 1) await page.getByRole('link', { name: 'Play Orbit Hop' }).click();
+    else await page.goto(`${URL}#/play/orbit-hop`);
+    await page.getByRole('button', { name: 'Start', exact: true }).waitFor();
+    await grab(700);
+    let reached = null;
+    const run = autopilotOrbit(page, 4).then((n) => (reached = n));
+    while (reached === null) await record(150, 10);
+    await run;
+    console.log(`Orbit Hop attempt ${attempt}: reached ${reached}/4 planets`);
+    if (reached >= 4) break;
+    frames.length = segment;
+  }
+
+  // Prism: solve today's first puzzle
+  await openGame(page, 'prism');
+  await grab(600);
+  await press(page, 'Space');
+  const plan = await planPrism(page, 0);
+  await record(250, 8);
+  for (const i of plan.flips) {
+    await tapCell(page, plan.size, i);
+    await record(500, 10);
+  }
+  await record(900, 10);
+
+  // Tile Fuse: a few quick swipes
+  await openGame(page, 'tile-fuse');
+  await press(page, 'Space');
+  for (const k of ['ArrowLeft', 'ArrowDown', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowDown']) {
+    await press(page, k);
+    await record(260, 10);
+  }
+
+  // Back to the arcade
+  await page.goto(URL);
+  await page.waitForTimeout(300);
+  await grab(1500);
+
+  writeGif('docs/media/demo.gif', frames);
+  console.log(`demo.gif: ${frames.length} frames`);
+  await page.context().close();
+}
+
+await browser.close();
+await server.close();
+console.log('Media written: public/og-image.png, docs/media/{social-preview.png,games.png,demo.gif}');

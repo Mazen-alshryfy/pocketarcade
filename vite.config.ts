@@ -7,6 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 // local development and custom domains use "/".
 const base = process.env.BASE_PATH ?? '/';
 
+// Absolute site URL for link previews in index.html (%VITE_SITE_URL%).
+// CI sets it per repository; this default is the official deployment.
+process.env.VITE_SITE_URL ??= 'https://slightlabs.github.io/pocketarcade/';
+
 export default defineConfig({
   base,
   define: {
@@ -22,6 +26,8 @@ export default defineConfig({
       workbox: {
         // Precache the app shell and every game chunk so all games work offline.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // The link-preview image is for crawlers, not needed offline.
+        globIgnores: ['og-image.png'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // Control the page that installed the worker, so lazy game chunks are

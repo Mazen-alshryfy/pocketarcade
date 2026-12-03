@@ -22,11 +22,13 @@ interface BgStar {
 
 export default function createOrbitHop(ctx: GameContext): Game {
   const rng = createRng();
+  // Decorative starfield has its own fixed seed so it never affects level generation.
+  const bgRng = createRng(7);
   const bg: BgStar[] = Array.from({ length: 70 }, () => ({
-    x: rng() * W,
-    y: rng() * H,
-    size: rng() < 0.15 ? 2 : 1,
-    depth: 0.15 + rng() * 0.35,
+    x: bgRng() * W,
+    y: bgRng() * H,
+    size: bgRng() < 0.15 ? 2 : 1,
+    depth: 0.15 + bgRng() * 0.35,
   }));
   let s: OrbitState = createOrbitState(rng);
   let trail: { x: number; y: number }[] = [];
@@ -180,6 +182,12 @@ export default function createOrbitHop(ctx: GameContext): Game {
   };
 
   const loop = createLoop(update, render);
+
+  // Dev-only hook used by scripts/capture-media.mjs to steer the demo
+  // recording. Vite removes this block from production builds.
+  if (import.meta.env.DEV) {
+    (window as unknown as { __orbitHopState?: () => OrbitState }).__orbitHopState = () => s;
+  }
 
   const reset = () => {
     loop.stop();
