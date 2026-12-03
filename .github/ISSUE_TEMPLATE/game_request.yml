@@ -1,0 +1,30 @@
+name: Game request
+description: Suggest a new game for PocketArcade
+labels: [game-request]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Game idea
+      placeholder: e.g. Minesweeper-style puzzle
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it fit PocketArcade?
+      description: Short sessions, easy to learn, works offline?
+  - type: textarea
+    id: controls
+    attributes:
+      label: Touch and keyboard controls
+      description: How would it play on a phone and with a keyboard?
+    validations:
+      required: true
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Originality
+      options:
+        - label: I understand PocketArcade only uses original art/sounds and no trademarked names or branding.
+          required: true

@@ -1,0 +1,116 @@
+# Adding a game
+
+A game is a folder under `src/games/<id>/` plus one entry in `src/registry/index.tsx`.
+
+## 1. Write the rules as pure logic
+
+`src/games/my-game/logic.ts` holds state and a `step` function with **no DOM access**. This makes it easy to unit test.
+
+```ts
+export interface MyState { /* ... */ score: number; over: boolean }
+export function createMyState(): MyState { /* ... */ }
+export function stepMy(state: MyState, dt: number): string[] { /* returns events */ }
+```
+
+Use `createRng(seed)` from `shared/math` for randomness so tests are deterministic.
+
+## 2. Implement the game contract
+
+`src/games/my-game/index.ts` default-exports a `GameFactory`:
+
+```ts
+import type { Game, GameContext, InputAction } from '../shared/contract';
+import { createLoop } from '../shared/loop';
+import { clear, palette, prepareContext } from '../shared/canvas';
+import { createMyState, stepMy } from './logic';
+
+const W = 480; // logical size — must match the registry entry
+const H = 640;
+
+export default function createMyGame(ctx: GameContext): Game {
+  let s = createMyState();
+
+  const update = (dt: number) => {
+    stepMy(s, dt);
+    ctx.onScore(s.score);
+    if (s.over) {
+      loop.stop();
+      render();
+      ctx.onGameOver(s.score);
+    }
+  };
+
+  const render = () => {
+    const g = prepareContext(ctx.canvas, W, H);
+    if (!g) return;
+    clear(g, W, H);
+    // draw in logical coordinates using `palette`
+  };
+
+  const loop = createLoop(update, render);
+  const reset = () => { loop.stop(); s = createMyState(); ctx.onScore(0); render(); };
+  reset();
+
+  return {
+    start: () => loop.start(),
+    pause: () => loop.stop(),
+    resume: () => loop.start(),
+    reset,
+    resize: render,
+    handleInput(a: InputAction) { /* direction | pointer | primary */ },
+    dispose: () => loop.stop(),
+  };
+}
+```
+
+### Contract rules
+
+- `reset()` must render one frame without starting; the host shows a *Start* overlay.
+- `pause()` freezes simulation. Clear any "held key" state so nothing keeps moving on resume.
+- Call `ctx.onGameOver(score)` exactly once per run and stop your loop.
+- `dispose()` must stop every loop/timer. Don't add DOM listeners yourself — the host delivers input.
+- Use `ctx.settings.sound` (via `beep()`) and respect `ctx.settings.reducedMotion` for screen shake/flashes.
+- Optional `ctx.onStatus('Level 2 · Lives 3')` shows a text status line under the HUD.
+
+### Input
+
+| Action | Source |
+| --- | --- |
+| `{ type: 'direction', dir, pressed }` | Arrow keys / WASD (press and release), swipes and d-pad (press only) |
+| `{ type: 'pointer', x, y, phase }` | Pointer position in **logical** coordinates (only if `input.track`) |
+| `{ type: 'primary' }` | Space, or a tap on the canvas |
+
+## 3. Register it
+
+Add an entry to `games` in `src/registry/index.tsx`:
+
+```tsx
+{
+  id: 'my-game',                  // url + storage key; lowercase and dashes
+  title: 'My Game',
+  description: 'One short sentence.',
+  width: 480, height: 640,        // logical size / aspect ratio
+  controls: { touch: 'Tap to …', keyboard: 'Arrow keys to …' },
+  input: { track: true },         // or { swipe: true, dpad: true }
+  scoreLabel: 'points',
+  preview: svg(<>…</>),           // small original SVG on a 120×80 viewBox
+  load: () => import('../games/my-game'),
+},
+```
+
+The game is now on the home screen, routable at `#/play/my-game`, and precached for offline use automatically.
+
+## 4. Test and document
+
+- Add `logic.test.ts` covering scoring, losing and any progression.
+- Try it on a small phone (≈360×640) and a desktop with keyboard only.
+- Update the games table in `README.md` and add a line to `CHANGELOG.md`.
+
+## Checklist
+
+- [ ] Playable with touch and keyboard; no precision gestures required
+- [ ] Start, pause, resume, restart and exit all work
+- [ ] No page scrolling while playing
+- [ ] Status is not conveyed by colour alone
+- [ ] All assets original or MIT-compatible, with sources noted
+- [ ] Unit tests pass; no console errors

@@ -12,13 +12,9 @@ export function GameCard({ game, best, featured = false }: { game: GameMeta; bes
           <h3>{game.title}</h3>
           <p>{game.description}</p>
           <p className="controls-hint">
-            <span className="sr-only">{t.touch}: </span>
-            <span aria-hidden="true">👆 </span>
-            {game.controls.touch}
+            <strong>{t.touch}:</strong> {game.controls.touch}
             <br />
-            <span className="sr-only">{t.keyboard}: </span>
-            <span aria-hidden="true">⌨️ </span>
-            {game.controls.keyboard}
+            <strong>{t.keyboard}:</strong> {game.controls.keyboard}
           </p>
           <div className="card-footer">
             <span className="muted small">{best > 0 ? `${t.best}: ${best}` : ' '}</span>

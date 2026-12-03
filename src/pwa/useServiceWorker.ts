@@ -23,6 +23,13 @@ export function useServiceWorker() {
     setUpdate(() => () => updateSW(true));
   }, []);
 
+  // The "ready offline" message is informational; hide it after a few seconds.
+  useEffect(() => {
+    if (!offlineReady) return;
+    const id = setTimeout(() => setOfflineReady(false), 6000);
+    return () => clearTimeout(id);
+  }, [offlineReady]);
+
   return {
     needRefresh,
     offlineReady,

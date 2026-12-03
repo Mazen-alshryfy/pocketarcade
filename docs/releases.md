@@ -1,0 +1,45 @@
+# Releases & deployment
+
+For a browser-first PWA, **the deployed website is the release**. GitHub Releases carry version notes and source
+archives.
+
+## Continuous deployment
+
+- `.github/workflows/ci.yml` — lint, type-check, test and build on every pull request and push to `main`.
+- `.github/workflows/deploy.yml` — on every push to `main`, builds with `BASE_PATH=/<repo>/` and deploys `dist/` to
+  GitHub Pages: https://slightlabs.github.io/pocketarcade/
+
+One-time setup (already done for this repository): *Settings → Pages → Source: GitHub Actions*.
+
+Using a custom domain? Add `public/CNAME`, and change `BASE_PATH` in the deploy workflow to `/`.
+
+## Cutting a release
+
+1. Update `version` in `package.json` (semver) and add a section to `CHANGELOG.md`.
+2. Commit: `git commit -am "Release vX.Y.Z"` and push to `main` (this deploys the site).
+3. Tag and publish release notes:
+
+   ```bash
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <(sed -n '/## \[X.Y.Z\]/,/## \[/p' CHANGELOG.md | sed '$d')
+   ```
+
+The app version shown in the footer comes from `package.json`.
+
+## How users get updates
+
+Each deploy produces new content-hashed files. Installed apps and open tabs download the update in the background
+and show **"A new version of PocketArcade is available — Reload"**. Nothing changes mid-game; if the user ignores
+it, the new version is used next time the app starts fresh.
+
+## Release checklist (v0.1.0 quality bar)
+
+- [ ] All games start, pause, restart and exit reliably
+- [ ] Touch controls comfortable on small screens; no accidental page scroll
+- [ ] Keyboard controls and visible focus work on desktop
+- [ ] Scores persist, and the app works when storage is blocked
+- [ ] App shell and games work offline after the first load
+- [ ] Install tested on Android; iOS *Add to Home Screen* guidance accurate
+- [ ] No console errors; loops and listeners cleaned up when leaving a game
+- [ ] README, docs, license, changelog and contributing guide up to date

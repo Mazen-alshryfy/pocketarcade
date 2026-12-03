@@ -1,0 +1,59 @@
+# Getting started
+
+## Players
+
+Open **https://slightlabs.github.io/pocketarcade/** and pick a game. That's it.
+
+To install:
+
+- **Android / Chrome / Edge:** tap **Install** in the header (or browser menu → *Install app*).
+- **iPhone / iPad:** in Safari tap **Share → Add to Home Screen**.
+- **Desktop Chrome / Edge:** click **Install** in the header or the install icon in the address bar.
+
+Once the page has loaded once, every game works offline.
+
+## Developers
+
+Requirements: Node.js 22 or newer, npm.
+
+```bash
+git clone https://github.com/slightlabs/pocketarcade.git
+cd pocketarcade
+npm install
+npm run dev
+```
+
+Open the printed URL. The dev server does **not** register the service worker (to avoid stale caches while you
+work). To test install and offline behaviour, use a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+Then in Chrome DevTools → *Application* you can inspect the manifest and service worker, and toggle *Offline* in the
+*Network* tab.
+
+### Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server with hot reload |
+| `npm test` | Vitest unit tests |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript project check |
+| `npm run build` | Type-check and build to `dist/` (includes `sw.js`) |
+| `npm run preview` | Serve `dist/` locally |
+| `npm run icons` | Regenerate PNG/SVG icons from `scripts/generate-icons.mjs` |
+
+### Environment variables (build time)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BASE_PATH` | `/` | Public base path. CI sets `/<repo>/` for GitHub Pages. |
+| `VITE_REPO_URL` | *(empty)* | Repository URL used for footer links. CI sets it automatically. |
+
+### Testing on a phone
+
+Run `npm run dev -- --host` and open the LAN URL on your phone (same Wi-Fi). Service workers and install require HTTPS,
+so test those on the deployed site or via a tunnel.

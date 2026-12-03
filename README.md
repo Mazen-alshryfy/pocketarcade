@@ -1,0 +1,65 @@
+# PocketArcade
+
+**Tiny games. Play anywhere.**
+
+PocketArcade is a free, open-source, installable arcade for the web and mobile. Open it and play instantly — no
+account, no ads, no tracking. Add it to your home screen and it keeps working offline.
+
+▶ **Play now: https://slightlabs.github.io/pocketarcade/**
+
+<!-- Demo GIF / screenshots: add docs/media/demo.gif and docs/media/*.png, then reference them here. -->
+
+## Games
+
+| Game | Touch | Keyboard |
+| --- | --- | --- |
+| **Snake** — eat, grow, don’t bite your tail | Swipe or on-screen arrow pad | Arrow keys / WASD |
+| **Brick Breaker** — clear every brick, level after level | Drag paddle, tap to launch | ← → move, Space launches |
+| **Pong vs. CPU** — beat the computer set after set | Drag your paddle | ← → or A / D |
+
+In every game, <kbd>P</kbd> or <kbd>Esc</kbd> pauses and <kbd>Space</kbd> starts. Games pause automatically when you
+switch away and only resume when you choose to.
+
+## Features
+
+- **Instant play** in any modern browser on phone, tablet or desktop.
+- **Installable PWA** — use the *Install* button, or *Share → Add to Home Screen* on iOS.
+- **Offline-first** — after the first visit the app and all games are cached on your device.
+- **Private by default** — best scores and settings are stored only in your browser. No accounts, analytics or
+  network calls are needed to play. (Clearing browser data removes them.)
+- **Accessible** — keyboard and touch controls for every game, labelled buttons, visible focus, reduced-motion support.
+- **Fully static / serverless** — no backend; it is hosted on GitHub Pages.
+
+## Development
+
+Requires Node.js 22+.
+
+```bash
+npm install
+npm run dev        # start the dev server
+npm test           # unit tests (game logic, storage, routing)
+npm run lint       # ESLint
+npm run typecheck  # TypeScript
+npm run build      # production build in dist/
+npm run preview    # serve the production build (service worker enabled)
+```
+
+See [docs/getting-started.md](docs/getting-started.md) for more.
+
+## Documentation
+
+- [Getting started](docs/getting-started.md)
+- [Architecture](docs/architecture.md)
+- [Adding a game](docs/adding-a-game.md)
+- [Accessibility](docs/accessibility.md)
+- [Releases & deployment](docs/releases.md)
+- [Changelog](CHANGELOG.md)
+
+## Contributing
+
+Bug reports, game ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). New games should be
+small, polished, and playable with both touch and keyboard.
+
+## License
+
+[MIT](LICENSE). All artwork and sound effects are original and generated in code; there are no third-party assets.
