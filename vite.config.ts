@@ -1,0 +1,36 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// GitHub Pages serves project sites from /<repo>/. CI sets BASE_PATH accordingly;
+// local development and custom domains use "/".
+const base = process.env.BASE_PATH ?? '/';
+
+export default defineConfig({
+  base,
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
+  },
+  plugins: [
+    react(),
+    VitePWA({
+      // Ask the user before activating a new version (see src/pwa/useServiceWorker.ts).
+      registerType: 'prompt',
+      // The manifest lives in public/manifest.webmanifest and is linked from index.html.
+      manifest: false,
+      includeAssets: ['favicon.svg', 'icons/*.png'],
+      workbox: {
+        // Precache the app shell and every game chunk so all games work offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+      },
+      devOptions: { enabled: false },
+    }),
+  ],
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
+});

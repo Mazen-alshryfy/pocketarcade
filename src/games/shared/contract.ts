@@ -1,0 +1,57 @@
+/**
+ * The contract every PocketArcade game implements.
+ *
+ * The host (GamePage) owns the canvas element, sizing, input wiring, overlays
+ * and persistence. A game owns only its own state, simulation and rendering.
+ * See docs/adding-a-game.md for a walkthrough.
+ */
+
+export type Direction = 'up' | 'down' | 'left' | 'right';
+
+/** Normalised input delivered to games, independent of device. */
+export type InputAction =
+  /** Arrow keys / WASD / swipe / on-screen d-pad. `pressed` is false on key release. */
+  | { type: 'direction'; dir: Direction; pressed: boolean }
+  /** Pointer position in logical game coordinates (0..width, 0..height). */
+  | { type: 'pointer'; x: number; y: number; phase: 'down' | 'move' | 'up' }
+  /** Primary action: Space, Enter-free tap on the canvas (e.g. launch ball). */
+  | { type: 'primary' };
+
+export interface GameSettings {
+  sound: boolean;
+  reducedMotion: boolean;
+}
+
+export interface GameContext {
+  canvas: HTMLCanvasElement;
+  settings: GameSettings;
+  /** Report the current score whenever it changes. */
+  onScore(score: number): void;
+  /** Report the end of a run. The host shows the game-over overlay. */
+  onGameOver(finalScore: number): void;
+  /** Optional short status text shown in the HUD (e.g. "Lives 3", "Level 2"). */
+  onStatus?(status: string): void;
+}
+
+export interface Game {
+  /** Begin (or begin again after reset) the simulation loop. */
+  start(): void;
+  /** Freeze simulation; the last frame stays visible. */
+  pause(): void;
+  /** Continue after pause(). Only called after an explicit user action. */
+  resume(): void;
+  /** Return to the initial state without starting. Renders one frame. */
+  reset(): void;
+  /** Canvas backing store was resized; redraw at the new scale. */
+  resize(): void;
+  handleInput(action: InputAction): void;
+  /** Stop loops and release everything. The instance is never reused. */
+  dispose(): void;
+}
+
+export type GameFactory = (ctx: GameContext) => Game;
+
+/** Each game module's default export. */
+export interface GameModule {
+  default: GameFactory;
+}

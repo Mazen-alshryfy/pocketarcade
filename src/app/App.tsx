@@ -1,0 +1,54 @@
+import { useEffect } from 'react';
+import { About } from './About';
+import { Banners } from './Banners';
+import { Footer } from './Footer';
+import { GamePage } from './GamePage';
+import { Header } from './Header';
+import { Home } from './Home';
+import { Settings } from './Settings';
+import { useRoute } from './router';
+import { getGame } from '../registry';
+import { t } from './strings';
+
+export function App() {
+  const route = useRoute();
+  const playing = route.name === 'play';
+
+  useEffect(() => {
+    const title =
+      route.name === 'play'
+        ? getGame(route.gameId)?.title
+        : route.name === 'settings'
+          ? t.settings
+          : route.name === 'about'
+            ? t.about
+            : null;
+    document.title = title ? `${title} · ${t.appName}` : `${t.appName} — ${t.tagline}`;
+    document.documentElement.classList.toggle('playing', playing);
+    if (route.name !== 'about') window.scrollTo(0, 0);
+  }, [route, playing]);
+
+  return (
+    <div className={`app${playing ? ' app-playing' : ''}`}>
+      {/* A plain #main link would be read as a route by the hash router. */}
+      <button
+        type="button"
+        className="skip-link"
+        onClick={() => {
+          const main = document.getElementById('main');
+          main?.setAttribute('tabindex', '-1');
+          main?.focus();
+        }}
+      >
+        Skip to content
+      </button>
+      <Header compact={playing} />
+      <Banners />
+      {route.name === 'home' && <Home />}
+      {route.name === 'play' && <GamePage key={route.gameId} gameId={route.gameId} />}
+      {route.name === 'settings' && <Settings />}
+      {route.name === 'about' && <About section={route.section} />}
+      {!playing && <Footer />}
+    </div>
+  );
+}

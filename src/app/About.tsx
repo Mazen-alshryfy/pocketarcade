@@ -1,0 +1,102 @@
+import { useEffect } from 'react';
+import { games } from '../registry';
+import { APP_VERSION, links } from './config';
+import { href } from './router';
+import { t } from './strings';
+
+export function About({ section }: { section?: string }) {
+  useEffect(() => {
+    if (section) document.getElementById(section)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [section]);
+
+  return (
+    <main id="main" className="page prose">
+      <h1>About {t.appName}</h1>
+      <p>
+        {t.appName} is a free, open-source arcade of quick, classic-style games. It runs in your browser, needs no
+        account, saves scores on your device, and works offline once it has loaded.
+      </p>
+
+      <h2 id="help">Controls &amp; help</h2>
+      <ul>
+        {games.map((g) => (
+          <li key={g.id}>
+            <strong>{g.title}</strong> — {t.touch}: {g.controls.touch}. {t.keyboard}: {g.controls.keyboard}.
+          </li>
+        ))}
+      </ul>
+      <p>
+        In every game: <kbd>P</kbd> or <kbd>Esc</kbd> pauses, <kbd>Space</kbd> starts. Games pause automatically when
+        you switch tabs or apps and only resume when you choose to.
+      </p>
+
+      <h2 id="install">Install on your device</h2>
+      <ul>
+        <li>
+          <strong>Android (Chrome, Edge, Samsung Internet):</strong> tap <em>Install</em> in the header, or open the
+          browser menu and choose <em>Install app</em> / <em>Add to Home screen</em>.
+        </li>
+        <li>
+          <strong>iPhone &amp; iPad (Safari):</strong> tap the <em>Share</em> button, then <em>Add to Home Screen</em>.
+        </li>
+        <li>
+          <strong>Desktop (Chrome, Edge):</strong> click <em>Install</em> in the header or the install icon in the
+          address bar.
+        </li>
+        <li>
+          <strong>Firefox:</strong> desktop Firefox does not install web apps; you can still play in a tab and
+          bookmark it.
+        </li>
+      </ul>
+
+      <h2 id="offline">Offline play</h2>
+      <p>
+        After your first visit, the app and all games are cached on your device, so they launch without a connection.
+        When a new version is published you will see a <em>Reload</em> prompt — nothing changes mid-game.
+      </p>
+
+      <h2 id="privacy">Privacy</h2>
+      <p>
+        No accounts, no analytics, no ads, and no network calls are needed to play. Scores and settings live only in
+        your browser’s local storage; clearing site data removes them. You can also clear them from{' '}
+        <a href={href.settings()}>Settings</a>.
+      </p>
+
+      <h2 id="accessibility">Accessibility</h2>
+      <ul>
+        <li>Every game can be played with either a keyboard or touch.</li>
+        <li>All controls are labelled buttons with visible focus outlines.</li>
+        <li>Game status (score, lives, paused) is shown as text, not only colour.</li>
+        <li>Interface animation follows your system’s reduced-motion setting, or set it in Settings.</li>
+        <li>Text scales with your browser’s font size.</li>
+      </ul>
+      <p>Found a barrier? Please open an issue so we can fix it.</p>
+
+      <h2 id="open-source">Open source</h2>
+      <p>
+        Version {APP_VERSION}. Released under the MIT License. All artwork and sounds are original and generated in
+        code.
+      </p>
+      {links && (
+        <ul>
+          <li>
+            <a href={links.source}>Source code</a>
+          </li>
+          <li>
+            <a href={links.docs}>Documentation &amp; adding a game</a>
+          </li>
+          <li>
+            <a href={links.releases}>Release notes</a>
+          </li>
+          <li>
+            <a href={links.issues}>Report a bug or request a game</a>
+          </li>
+        </ul>
+      )}
+      <p>
+        <a href={href.home()}>← {t.backToHome}</a>
+      </p>
+    </main>
+  );
+}

@@ -1,0 +1,51 @@
+import { featuredGame, games, getGame } from '../registry';
+import { getBestScore } from '../storage/scores';
+import { getRecentGames } from '../storage/recent';
+import { GameCard } from './GameCard';
+import { href } from './router';
+import { t } from './strings';
+
+export function Home() {
+  const featured = featuredGame();
+  const recent = getRecentGames()
+    .map(getGame)
+    .filter((g): g is NonNullable<typeof g> => !!g);
+
+  return (
+    <main id="main" className="home">
+      <section className="hero" aria-labelledby="tagline">
+        <h1 id="tagline">{t.tagline}</h1>
+        <p className="muted">Free classic games. No account, no ads — and they keep working offline.</p>
+      </section>
+
+      <section aria-label={t.gameOfTheDay}>
+        <GameCard game={featured} best={getBestScore(featured.id)} featured />
+      </section>
+
+      {recent.length > 0 && (
+        <section aria-labelledby="recent-h">
+          <h2 id="recent-h">{t.continuePlaying}</h2>
+          <ul className="recent-list">
+            {recent.map((g) => (
+              <li key={g.id}>
+                <a className="chip" href={href.play(g.id)}>
+                  {g.title}
+                  {getBestScore(g.id) > 0 && <span className="muted"> · {t.best} {getBestScore(g.id)}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="all-h">
+        <h2 id="all-h">{t.allGames}</h2>
+        <div className="game-grid">
+          {games.map((g) => (
+            <GameCard key={g.id} game={g} best={getBestScore(g.id)} />
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
