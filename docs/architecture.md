@@ -61,6 +61,8 @@ server rewrites.
 - Workbox precaches the built HTML, CSS, JS (including every game chunk), icons and manifest. Nothing third-party is
   loaded at runtime.
 - Each build produces content-hashed files and a new precache manifest; outdated caches are cleaned up.
+- `clientsClaim` lets the first-installed worker control the page immediately, so games not yet opened still load
+  offline during the very first visit.
 - `registerType: 'prompt'`: a new version waits until the user taps **Reload** in the update banner, so a game is
   never interrupted. The app also checks for updates hourly while open.
 

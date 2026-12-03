@@ -24,6 +24,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // Control the page that installed the worker, so lazy game chunks are
+        // served from the cache even during the very first visit.
+        clientsClaim: true,
       },
       devOptions: { enabled: false },
     }),
