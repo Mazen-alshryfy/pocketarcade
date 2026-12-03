@@ -13,6 +13,9 @@ export function useServiceWorker() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
     const updateSW = registerSW({
+      // Register now: this runs inside a React effect, which can fire after the
+      // window "load" event that registerSW would otherwise wait for.
+      immediate: true,
       onNeedRefresh: () => setNeedRefresh(true),
       onOfflineReady: () => setOfflineReady(true),
       onRegisteredSW(_url, registration) {

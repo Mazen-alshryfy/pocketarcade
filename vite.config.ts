@@ -19,7 +19,6 @@ export default defineConfig({
       registerType: 'prompt',
       // The manifest lives in public/manifest.webmanifest and is linked from index.html.
       manifest: false,
-      includeAssets: ['favicon.svg', 'icons/*.png'],
       workbox: {
         // Precache the app shell and every game chunk so all games work offline.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
