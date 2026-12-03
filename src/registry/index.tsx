@@ -17,6 +17,8 @@ export interface GameMeta {
     track?: boolean;
     /** Show an on-screen d-pad on touch devices. */
     dpad?: boolean;
+    /** Fire the primary action on touch-down (timing games). */
+    tapOnDown?: boolean;
   };
   /** Unit used in score text, e.g. "points". */
   scoreLabel: string;
@@ -122,6 +124,52 @@ export const games: GameMeta[] = [
       </>,
     ),
     load: () => import('../games/tile-fuse'),
+  },
+  {
+    id: 'orbit-hop',
+    title: 'Orbit Hop',
+    description: 'Time your launch and hop from orbit to orbit.',
+    width: 480,
+    height: 640,
+    controls: { touch: 'Tap anywhere to launch', keyboard: 'Space or ↑ to launch' },
+    input: { tapOnDown: true },
+    scoreLabel: 'points',
+    preview: svg(
+      <>
+        <circle cx="38" cy="58" r="20" fill="none" stroke="#9fb0d0" strokeOpacity="0.4" strokeDasharray="3 3" />
+        <circle cx="38" cy="58" r="9" fill={C.cyan} />
+        <circle cx="86" cy="24" r="16" fill="none" stroke="#9fb0d0" strokeOpacity="0.4" strokeDasharray="3 3" />
+        <circle cx="86" cy="24" r="7" fill={C.amber} />
+        <path d="M52 44 L72 32" stroke={C.cyan} strokeWidth="2" strokeDasharray="2 3" />
+        <path d="M73 27 l4 4 l-4 4 l-4 -4 z" fill={C.text} />
+        <circle cx="20" cy="14" r="1" fill={C.text} />
+        <circle cx="106" cy="66" r="1" fill={C.text} />
+        <circle cx="64" cy="70" r="1" fill={C.text} />
+      </>,
+    ),
+    load: () => import('../games/orbit-hop'),
+  },
+  {
+    id: 'prism',
+    title: 'Prism',
+    description: 'Daily light puzzle: flip mirrors, mix beams, light every target.',
+    width: 480,
+    height: 480,
+    controls: { touch: 'Tap a mirror to flip it', keyboard: 'Arrows to move · Space to flip' },
+    input: { track: true },
+    scoreLabel: 'points',
+    preview: svg(
+      <>
+        <rect x="10" y="34" width="10" height="10" rx="2" fill="#1b2b55" />
+        <rect x="58" y="6" width="10" height="10" rx="2" fill="#1b2b55" />
+        <path d="M20 39 H63 V16" stroke="#f87171" strokeWidth="3" fill="none" />
+        <path d="M63 39 V60 H92" stroke="#60a5fa" strokeWidth="3" fill="none" opacity="0.9" />
+        <path d="M57 45 L69 33" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="98" cy="60" r="8" fill="none" stroke="#e879f9" strokeWidth="2.5" />
+        <text x="98" y="63.5" fontSize="9" fontWeight="700" textAnchor="middle" fill="#e879f9" fontFamily="monospace">M</text>
+      </>,
+    ),
+    load: () => import('../games/prism'),
   },
 ];
 

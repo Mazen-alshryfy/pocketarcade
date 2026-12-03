@@ -202,6 +202,7 @@ function GameHost({ meta }: { meta: GameMeta }) {
         logicalHeight: meta.height,
         swipe: !!meta.input.swipe,
         track: !!meta.input.track,
+        tapOnDown: !!meta.input.tapOnDown,
       },
       (a) => {
         if (a.type === 'primary' && statusRef.current === 'ready') start();

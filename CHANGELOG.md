@@ -2,6 +2,18 @@
 
 All notable changes are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-04
+
+### Added
+
+- **Orbit Hop**, an original one-tap arcade game: launch from orbit to orbit, collect stars, and climb as planets
+  spread out, spin faster and start to drift. Includes an aim guide for the first planets.
+- **Prism**, an original daily light puzzle: flip mirrors so red, green and blue beams reach their targets, mixing
+  colours on the way. Five puzzles a day (5×5 up to 7×7), generated from the date on-device, scored against par.
+  Targets show a letter as well as a colour.
+- `tapOnDown` input option for timing games (fires on touch-down instead of release).
+- Shared `dailySeed()` helper for date-based content.
+
 ## [0.2.0] — 2026-12-04
 
 ### Added

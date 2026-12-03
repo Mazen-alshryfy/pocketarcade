@@ -38,6 +38,8 @@ export interface PointerBindingOptions {
   swipe: boolean;
   /** Emit pointer positions (paddle games). */
   track: boolean;
+  /** Fire `primary` on touch-down instead of on release (timing games). */
+  tapOnDown?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function bindPointer(
     canvas.setPointerCapture?.(e.pointerId);
     start = { x: e.clientX, y: e.clientY, id: e.pointerId, swiped: false };
     if (opts.track) emit({ type: 'pointer', ...toLogical(e), phase: 'down' });
+    if (opts.tapOnDown) emit({ type: 'primary' });
   };
   const move = (e: PointerEvent) => {
     if (opts.track && (start || e.pointerType === 'mouse')) {
@@ -82,7 +85,7 @@ export function bindPointer(
     if (!start || start.id !== e.pointerId) return;
     if (opts.track) emit({ type: 'pointer', ...toLogical(e), phase: 'up' });
     const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-    if (!start.swiped && moved < 10) emit({ type: 'primary' });
+    if (!opts.tapOnDown && !start.swiped && moved < 10) emit({ type: 'primary' });
     start = null;
   };
   const cancel = () => {

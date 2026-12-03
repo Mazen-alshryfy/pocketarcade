@@ -12,7 +12,8 @@ export function createMyState(): MyState { /* ... */ }
 export function stepMy(state: MyState, dt: number): string[] { /* returns events */ }
 ```
 
-Use `createRng(seed)` from `shared/math` for randomness so tests are deterministic.
+Use `createRng(seed)` from `shared/math` for randomness so tests are deterministic. For daily content, seed with
+`dailySeed()` from `shared/daily` (see Prism).
 
 ## 2. Implement the game contract
 
@@ -78,7 +79,7 @@ export default function createMyGame(ctx: GameContext): Game {
 | --- | --- |
 | `{ type: 'direction', dir, pressed }` | Arrow keys / WASD (press and release), swipes and d-pad (press only) |
 | `{ type: 'pointer', x, y, phase }` | Pointer position in **logical** coordinates (only if `input.track`) |
-| `{ type: 'primary' }` | Space, or a tap on the canvas |
+| `{ type: 'primary' }` | Space, or a tap on the canvas (on release; on touch-down with `input.tapOnDown`) |
 
 ## 3. Register it
 
@@ -91,7 +92,7 @@ Add an entry to `games` in `src/registry/index.tsx`:
   description: 'One short sentence.',
   width: 480, height: 640,        // logical size / aspect ratio
   controls: { touch: 'Tap to …', keyboard: 'Arrow keys to …' },
-  input: { track: true },         // or { swipe: true, dpad: true }
+  input: { track: true },         // or { swipe: true, dpad: true } or { tapOnDown: true }
   scoreLabel: 'points',
   preview: svg(<>…</>),           // small original SVG on a 120×80 viewBox
   load: () => import('../games/my-game'),

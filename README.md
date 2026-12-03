@@ -17,6 +17,8 @@ account, no ads, no tracking. Add it to your home screen and it keeps working of
 | **Brick Breaker** — clear every brick, level after level | Drag paddle, tap to launch | ← → move, Space launches |
 | **Pong vs. CPU** — beat the computer set after set | Drag your paddle | ← → or A / D |
 | **Tile Fuse** — slide the board, fuse matching tiles, climb the levels | Swipe or on-screen arrow pad | Arrow keys / WASD |
+| **Orbit Hop** — time your launch and hop from orbit to orbit | Tap anywhere | Space or ↑ |
+| **Prism** — daily light puzzle: flip mirrors, mix coloured beams, light every target | Tap a mirror | Arrows + Space |
 
 In every game, <kbd>P</kbd> or <kbd>Esc</kbd> pauses and <kbd>Space</kbd> starts. Games pause automatically when you
 switch away and only resume when you choose to.
@@ -28,6 +30,7 @@ switch away and only resume when you choose to.
 - **Offline-first** — after the first visit the app and all games are cached on your device.
 - **Private by default** — best scores and settings are stored only in your browser. No accounts, analytics or
   network calls are needed to play. (Clearing browser data removes them.)
+- **Daily puzzle** — Prism serves the same five puzzles to everyone each day, generated on your device (works offline).
 - **Accessible** — keyboard and touch controls for every game, labelled buttons, visible focus, reduced-motion support.
 - **Fully static / serverless** — no backend; it is hosted on GitHub Pages.
 
