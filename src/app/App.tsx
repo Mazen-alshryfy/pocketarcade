@@ -42,8 +42,9 @@ export function App() {
       >
         Skip to content
       </button>
-      <Header compact={playing} />
-      <Banners />
+      {/* The game screen is immersive: its HUD has Home, sound and fullscreen. */}
+      {!playing && <Header />}
+      {!playing && <Banners />}
       {route.name === 'home' && <Home />}
       {route.name === 'play' && <GamePage key={route.gameId} gameId={route.gameId} />}
       {route.name === 'settings' && <Settings />}

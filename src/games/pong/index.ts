@@ -1,7 +1,7 @@
 import type { Game, GameContext, InputAction } from '../shared/contract';
 import { createLoop } from '../shared/loop';
 import { clear, palette, prepareContext } from '../shared/canvas';
-import { beep } from '../shared/sound';
+import { beep, haptic } from '../shared/sound';
 import {
   BALL_R,
   CPU_Y,
@@ -26,7 +26,10 @@ export default function createPong(ctx: GameContext): Game {
       if (e === 'paddle') beep(ctx.settings.sound, 440, 40);
       else if (e === 'wall') beep(ctx.settings.sound, 300, 30);
       else if (e === 'player-point') beep(ctx.settings.sound, 760, 120, 'triangle');
-      else if (e === 'cpu-point') beep(ctx.settings.sound, 160, 160, 'sawtooth');
+      else if (e === 'cpu-point') {
+        beep(ctx.settings.sound, 160, 160, 'sawtooth');
+        haptic(ctx.settings.vibration, 50);
+      }
     }
     if (events.includes('player-point')) ctx.onScore(s.totalPoints);
     if (events.includes('player-point') || events.includes('cpu-point')) status();

@@ -27,3 +27,15 @@ export function beep(
     // Audio is optional; ignore failures (autoplay policies, unsupported browsers).
   }
 }
+
+/** Short vibration on supporting devices (mostly Android). Silently ignored elsewhere. */
+export function haptic(enabled: boolean, pattern: number | number[]): void {
+  if (!enabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // ignore
+  }
+}
+
+export const canVibrate = (): boolean => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';

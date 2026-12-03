@@ -41,6 +41,8 @@ public/
 3. Translates keyboard, pointer, swipe and on-screen d-pad input into `InputAction`s.
 4. Owns the state machine `loading → ready → running ⇄ paused → over` and the overlays for each state.
 5. Pauses on `visibilitychange`, `blur` and `pagehide`; resumes only on explicit user action.
+   While running it holds a screen Wake Lock, and offers sound and full-screen toggles (`src/app/device.ts`).
+   Pointer input is bound to the whole play area, not just the canvas, so touches beside the board still count.
 6. Saves the best score on game over and calls `dispose()` on exit.
 
 Games never touch the DOM outside their canvas and never read storage directly, so no state leaks between games.

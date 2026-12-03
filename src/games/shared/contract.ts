@@ -20,6 +20,7 @@ export type InputAction =
 export interface GameSettings {
   sound: boolean;
   reducedMotion: boolean;
+  vibration: boolean;
 }
 
 export interface GameContext {

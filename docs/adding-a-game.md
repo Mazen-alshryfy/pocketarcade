@@ -71,6 +71,8 @@ export default function createMyGame(ctx: GameContext): Game {
 - Call `ctx.onGameOver(score)` exactly once per run and stop your loop.
 - `dispose()` must stop every loop/timer. Don't add DOM listeners yourself — the host delivers input.
 - Use `ctx.settings.sound` (via `beep()`) and respect `ctx.settings.reducedMotion` for screen shake/flashes.
+- For phones, add short `haptic(ctx.settings.vibration, ms)` pulses on key moments (sparingly). The host already
+  vibrates on game over.
 - Optional `ctx.onStatus('Level 2 · Lives 3')` shows a text status line under the HUD.
 
 ### Input
@@ -78,7 +80,7 @@ export default function createMyGame(ctx: GameContext): Game {
 | Action | Source |
 | --- | --- |
 | `{ type: 'direction', dir, pressed }` | Arrow keys / WASD (press and release), swipes and d-pad (press only) |
-| `{ type: 'pointer', x, y, phase }` | Pointer position in **logical** coordinates (only if `input.track`) |
+| `{ type: 'pointer', x, y, phase }` | Pointer position in **logical** coordinates (only if `input.track`). Drags beside the board are reported too (values may fall outside the board; clamp them). Set `input.precise` to accept only touches on the board. |
 | `{ type: 'primary' }` | Space, or a tap on the canvas (on release; on touch-down with `input.tapOnDown`) |
 
 ## 3. Register it
@@ -92,7 +94,7 @@ Add an entry to `games` in `src/registry/index.tsx`:
   description: 'One short sentence.',
   width: 480, height: 640,        // logical size / aspect ratio
   controls: { touch: 'Tap to …', keyboard: 'Arrow keys to …' },
-  input: { track: true },         // or { swipe: true, dpad: true } or { tapOnDown: true }
+  input: { track: true },         // or { swipe: true, dpad: true }, { tapOnDown: true }, { track: true, precise: true }
   scoreLabel: 'points',
   preview: svg(<>…</>),           // small original SVG on a 120×80 viewBox
   load: () => import('../games/my-game'),

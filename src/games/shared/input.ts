@@ -40,16 +40,22 @@ export interface PointerBindingOptions {
   track: boolean;
   /** Fire `primary` on touch-down instead of on release (timing games). */
   tapOnDown?: boolean;
+  /** Only react to touches that start on the canvas itself (grid puzzles). */
+  precise?: boolean;
 }
 
 /**
- * Attach pointer listeners to the canvas, translating touches/mouse into
- * InputActions. Returns a cleanup function.
+ * Attach pointer listeners, translating touches/mouse into InputActions.
+ * Listeners go on `surface` (by default the canvas) so players can drag or
+ * swipe beside the game without covering it; positions are always reported
+ * relative to the canvas. Touches on buttons, links or overlays are ignored.
+ * Returns a cleanup function.
  */
 export function bindPointer(
   canvas: HTMLCanvasElement,
   opts: PointerBindingOptions,
   emit: (action: InputAction) => void,
+  surface: HTMLElement = canvas,
 ): () => void {
   let start: { x: number; y: number; id: number; swiped: boolean } | null = null;
 
@@ -61,14 +67,24 @@ export function bindPointer(
     };
   };
 
+  const ignored = (e: PointerEvent) =>
+    e.target instanceof Element && !!e.target.closest('button, a, input, select, .overlay');
+
+  const onCanvas = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  };
+
   const down = (e: PointerEvent) => {
+    if (ignored(e) || (opts.precise && !onCanvas(e))) return;
     e.preventDefault();
-    canvas.setPointerCapture?.(e.pointerId);
+    surface.setPointerCapture?.(e.pointerId);
     start = { x: e.clientX, y: e.clientY, id: e.pointerId, swiped: false };
     if (opts.track) emit({ type: 'pointer', ...toLogical(e), phase: 'down' });
     if (opts.tapOnDown) emit({ type: 'primary' });
   };
   const move = (e: PointerEvent) => {
+    if (!start && (ignored(e) || (opts.precise && !onCanvas(e)))) return;
     if (opts.track && (start || e.pointerType === 'mouse')) {
       emit({ type: 'pointer', ...toLogical(e), phase: 'move' });
     }
@@ -92,14 +108,14 @@ export function bindPointer(
     start = null;
   };
 
-  canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', cancel);
+  surface.addEventListener('pointerdown', down);
+  surface.addEventListener('pointermove', move);
+  surface.addEventListener('pointerup', up);
+  surface.addEventListener('pointercancel', cancel);
   return () => {
-    canvas.removeEventListener('pointerdown', down);
-    canvas.removeEventListener('pointermove', move);
-    canvas.removeEventListener('pointerup', up);
-    canvas.removeEventListener('pointercancel', cancel);
+    surface.removeEventListener('pointerdown', down);
+    surface.removeEventListener('pointermove', move);
+    surface.removeEventListener('pointerup', up);
+    surface.removeEventListener('pointercancel', cancel);
   };
 }

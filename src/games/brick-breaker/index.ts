@@ -1,7 +1,7 @@
 import type { Game, GameContext, InputAction } from '../shared/contract';
 import { createLoop } from '../shared/loop';
 import { clear, palette, prepareContext } from '../shared/canvas';
-import { beep } from '../shared/sound';
+import { beep, haptic } from '../shared/sound';
 import {
   BALL_R,
   createBrickState,
@@ -27,7 +27,10 @@ export default function createBrickBreaker(ctx: GameContext): Game {
     for (const e of events) {
       if (e === 'brick') beep(ctx.settings.sound, 520, 40);
       else if (e === 'paddle') beep(ctx.settings.sound, 330, 40);
-      else if (e === 'lost') beep(ctx.settings.sound, 140, 200, 'sawtooth');
+      else if (e === 'lost') {
+        beep(ctx.settings.sound, 140, 200, 'sawtooth');
+        haptic(ctx.settings.vibration, 60);
+      }
       else if (e === 'level') beep(ctx.settings.sound, 880, 150, 'triangle');
     }
     if (events.includes('lost') || events.includes('level')) status();

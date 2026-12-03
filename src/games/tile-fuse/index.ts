@@ -2,7 +2,7 @@ import type { Game, GameContext, InputAction } from '../shared/contract';
 import { createLoop } from '../shared/loop';
 import { clear, palette, prepareContext, roundRectPath } from '../shared/canvas';
 import { createRng } from '../shared/math';
-import { beep } from '../shared/sound';
+import { beep, haptic } from '../shared/sound';
 import { createFuseState, playTurn, type FuseState, type TurnResult } from './logic';
 
 export const SIZE = 5;
@@ -144,7 +144,10 @@ export default function createTileFuse(ctx: GameContext): Game {
       if (anim) finishAnimation(); // a fast player skips the rest of the animation
       const turn = playTurn(s, a.dir, rng);
       if (!turn) return;
-      if (turn.fused.length) beep(ctx.settings.sound, 420 + s.highest * 40, 60, 'triangle');
+      if (turn.fused.length) {
+        beep(ctx.settings.sound, 420 + s.highest * 40, 60, 'triangle');
+        haptic(ctx.settings.vibration, 8);
+      }
       else beep(ctx.settings.sound, 260, 25);
       ctx.onScore(s.score);
       status();

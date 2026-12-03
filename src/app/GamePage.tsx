@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Direction, Game, InputAction } from '../games/shared/contract';
+import type { Direction, Game, GameSettings, InputAction } from '../games/shared/contract';
 import { bindPointer, keyToAction } from '../games/shared/input';
+import { haptic } from '../games/shared/sound';
 import { getGame, type GameMeta } from '../registry';
 import { markPlayed } from '../storage/recent';
 import { getBestScore, submitScore } from '../storage/scores';
+import { useFullscreen, useWakeLock } from './device';
 import { usePreferences } from './preferences';
 import { href } from './router';
 import { t } from './strings';
@@ -29,18 +31,22 @@ const isInteractive = (el: EventTarget | null) =>
   el instanceof HTMLElement && !!el.closest('button, a, input, select, textarea');
 
 function GameHost({ meta }: { meta: GameMeta }) {
-  const { prefs, reducedMotion } = usePreferences();
+  const { prefs, reducedMotion, update } = usePreferences();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const playRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
   const statusRef = useRef<Status>('loading');
-  const settingsRef = useRef({ sound: prefs.sound, reducedMotion });
+  const settingsRef = useRef<GameSettings>({ sound: prefs.sound, reducedMotion, vibration: prefs.vibration });
 
   const [status, setStatusState] = useState<Status>('loading');
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => getBestScore(meta.id));
   const [hudStatus, setHudStatus] = useState('');
   const [newBest, setNewBest] = useState(false);
+  const fullscreen = useFullscreen();
+  useWakeLock(status === 'running');
 
   const setStatus = useCallback((s: Status) => {
     statusRef.current = s;
@@ -50,8 +56,9 @@ function GameHost({ meta }: { meta: GameMeta }) {
   // Keep the live settings object in sync so games read current values.
   useEffect(() => {
     settingsRef.current.sound = prefs.sound;
+    settingsRef.current.vibration = prefs.vibration;
     settingsRef.current.reducedMotion = reducedMotion;
-  }, [prefs.sound, reducedMotion]);
+  }, [prefs.sound, prefs.vibration, reducedMotion]);
 
   // ---- Lifecycle actions -------------------------------------------------
   const start = useCallback(() => {
@@ -70,7 +77,7 @@ function GameHost({ meta }: { meta: GameMeta }) {
     if (statusRef.current !== 'paused') return;
     gameRef.current?.resume();
     setStatus('running');
-    canvasRef.current?.focus();
+    canvasRef.current?.focus({ preventScroll: true });
   }, [setStatus]);
 
   const restart = useCallback(() => {
@@ -80,8 +87,39 @@ function GameHost({ meta }: { meta: GameMeta }) {
     setNewBest(false);
     g.start();
     setStatus('running');
-    canvasRef.current?.focus();
+    canvasRef.current?.focus({ preventScroll: true });
   }, [setStatus]);
+
+  const toggleSound = useCallback(() => update({ sound: !prefs.sound }), [update, prefs.sound]);
+
+  // ---- Canvas sizing: fit the stage while preserving aspect ratio --------
+  const sizeCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !wrap || !stage) return;
+    const { width: sw, height: sh } = stage.getBoundingClientRect();
+    if (sw <= 0 || sh <= 0) return;
+    const scale = Math.min(sw / meta.width, sh / meta.height);
+    const cssW = Math.floor(meta.width * scale);
+    const cssH = Math.floor(meta.height * scale);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    wrap.style.width = `${cssW}px`;
+    wrap.style.height = `${cssH}px`;
+    // Overlay text scales down on small boards.
+    wrap.classList.toggle('small', cssH < 360 || cssW < 300);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    gameRef.current?.resize();
+  }, [meta]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const ro = new ResizeObserver(() => sizeCanvas());
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [sizeCanvas]);
 
   // ---- Load and mount the game ------------------------------------------
   useEffect(() => {
@@ -105,6 +143,7 @@ function GameHost({ meta }: { meta: GameMeta }) {
             const isBest = finalScore > 0 && submitScore(meta.id, finalScore);
             setNewBest(isBest);
             setBest(getBestScore(meta.id));
+            haptic(settingsRef.current.vibration, isBest ? [30, 60, 30, 60, 60] : [40, 60, 40]);
             setStatus('over');
           },
         });
@@ -117,35 +156,7 @@ function GameHost({ meta }: { meta: GameMeta }) {
       gameRef.current?.dispose();
       gameRef.current = null;
     };
-    // sizeCanvas is stable for a given meta
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, setStatus]);
-
-  // ---- Canvas sizing: fit the stage while preserving aspect ratio --------
-  const sizeCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    const stage = stageRef.current;
-    if (!canvas || !stage) return;
-    const { width: sw, height: sh } = stage.getBoundingClientRect();
-    if (sw <= 0 || sh <= 0) return;
-    const scale = Math.min(sw / meta.width, sh / meta.height);
-    const cssW = Math.floor(meta.width * scale);
-    const cssH = Math.floor(meta.height * scale);
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.style.width = `${cssW}px`;
-    canvas.style.height = `${cssH}px`;
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
-    gameRef.current?.resize();
-  }, [meta]);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const ro = new ResizeObserver(() => sizeCanvas());
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, [sizeCanvas]);
+  }, [meta, setStatus, sizeCanvas]);
 
   // ---- Input -------------------------------------------------------------
   const send = useCallback((a: InputAction) => {
@@ -156,14 +167,30 @@ function GameHost({ meta }: { meta: GameMeta }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const s = statusRef.current;
-      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (key === 'p' || key === 'Escape') {
         if (s === 'running') {
           e.preventDefault();
           pause();
-        } else if (s === 'paused' && e.key !== 'Escape') {
+        } else if (s === 'paused' && key === 'p') {
           e.preventDefault();
           resume();
         }
+        return;
+      }
+      if (key === 'm' && !e.repeat) {
+        e.preventDefault();
+        toggleSound();
+        return;
+      }
+      if (key === 'f' && !e.repeat && fullscreen.supported) {
+        e.preventDefault();
+        fullscreen.toggle();
+        return;
+      }
+      if (key === 'r' && !e.repeat && (s === 'paused' || s === 'over')) {
+        e.preventDefault();
+        restart();
         return;
       }
       const action = keyToAction(e.key, true);
@@ -191,10 +218,11 @@ function GameHost({ meta }: { meta: GameMeta }) {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [pause, resume, start, send]);
+  }, [pause, resume, restart, start, send, toggleSound, fullscreen]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
+    const surface = playRef.current ?? canvas;
     return bindPointer(
       canvas,
       {
@@ -203,11 +231,13 @@ function GameHost({ meta }: { meta: GameMeta }) {
         swipe: !!meta.input.swipe,
         track: !!meta.input.track,
         tapOnDown: !!meta.input.tapOnDown,
+        precise: !!meta.input.precise,
       },
       (a) => {
         if (a.type === 'primary' && statusRef.current === 'ready') start();
         else send(a);
       },
+      surface,
     );
   }, [meta, send, start]);
 
@@ -244,7 +274,7 @@ function GameHost({ meta }: { meta: GameMeta }) {
     </button>
   );
 
-  const showControls = prefs.showControlsHelp;
+  const hideCursor = status === 'running' && !!meta.input.track && !meta.input.precise;
 
   return (
     <main id="main" className="game-page">
@@ -262,116 +292,151 @@ function GameHost({ meta }: { meta: GameMeta }) {
           </span>
         </div>
         <div className="hud-actions">
-          {status === 'running' ? (
-            <button type="button" className="btn btn-ghost" onClick={pause} aria-label={t.pause}>
-              <span aria-hidden="true">❚❚</span>
-            </button>
-          ) : status === 'paused' ? (
-            <button type="button" className="btn btn-ghost" onClick={resume} aria-label={t.resume}>
-              <span aria-hidden="true">▶</span>
-            </button>
-          ) : null}
           <button
             type="button"
-            className="btn btn-ghost"
-            onClick={restart}
-            aria-label={t.restart}
-            disabled={status === 'loading' || status === 'error'}
+            className="btn btn-ghost icon-btn"
+            onClick={toggleSound}
+            aria-pressed={prefs.sound}
+            aria-label={prefs.sound ? t.soundOn : t.soundOff}
+            title={`${prefs.sound ? t.soundOn : t.soundOff} (M)`}
           >
-            <span aria-hidden="true">↻</span>
+            <span aria-hidden="true">{prefs.sound ? '🔊' : '🔇'}</span>
           </button>
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className="btn btn-ghost icon-btn"
+              onClick={fullscreen.toggle}
+              aria-pressed={fullscreen.active}
+              aria-label={fullscreen.active ? t.exitFullscreen : t.fullscreen}
+              title={`${fullscreen.active ? t.exitFullscreen : t.fullscreen} (F)`}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4">
+                {fullscreen.active ? (
+                  <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                ) : (
+                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                )}
+              </svg>
+            </button>
+          )}
+          {status === 'paused' ? (
+            <button type="button" className="btn btn-ghost icon-btn" onClick={resume} aria-label={t.resume} title={`${t.resume} (P)`}>
+              <span aria-hidden="true">▶</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-ghost icon-btn"
+              onClick={pause}
+              aria-label={t.pause}
+              title={`${t.pause} (P)`}
+              disabled={status !== 'running'}
+            >
+              <span aria-hidden="true">❚❚</span>
+            </button>
+          )}
         </div>
       </div>
       {hudStatus && <p className="hud-status">{hudStatus}</p>}
 
-      <div className="stage" ref={stageRef}>
-        <canvas
-          ref={canvasRef}
-          className="game-canvas"
-          tabIndex={0}
-          aria-label={`${meta.title} game area. ${meta.controls.keyboard}.`}
-        />
+      <div className={`play-area${meta.input.dpad && prefs.showDpad ? ' has-dpad' : ''}`} ref={playRef}>
+        <div className="stage" ref={stageRef}>
+          <div className={`canvas-wrap${hideCursor ? ' hide-cursor' : ''}`} ref={wrapRef}>
+            <canvas
+              ref={canvasRef}
+              className="game-canvas"
+              tabIndex={0}
+              aria-label={`${meta.title} game area. ${meta.controls.keyboard}.`}
+            />
 
-        {status !== 'running' && (
-          <div className="overlay" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
-            {status === 'loading' && <p id="overlay-title">{t.loading}</p>}
-            {status === 'error' && (
-              <>
-                <p id="overlay-title">{t.loadError}</p>
-                <a className="btn btn-accent" href={href.home()}>
-                  {t.backToHome}
-                </a>
-              </>
-            )}
-            {status === 'ready' && (
-              <>
-                <h2 id="overlay-title">{meta.title}</h2>
-                <p className="muted">{meta.description}</p>
-                <button type="button" className="btn btn-accent btn-lg" onClick={start} autoFocus>
-                  {t.start}
-                </button>
-                <p className="small muted">
-                  {meta.controls.touch}
-                  <br />
-                  {meta.controls.keyboard} · {t.pauseHint}
-                </p>
-              </>
-            )}
-            {status === 'paused' && (
-              <>
-                <h2 id="overlay-title">{t.paused}</h2>
-                <button type="button" className="btn btn-accent btn-lg" onClick={resume} autoFocus>
-                  {t.resume}
-                </button>
-                <div className="row">
-                  <button type="button" className="btn btn-ghost" onClick={restart}>
-                    {t.restart}
-                  </button>
-                  <a className="btn btn-ghost" href={href.home()}>
-                    {t.backToHome}
-                  </a>
-                </div>
-              </>
-            )}
-            {status === 'over' && (
-              <>
-                <h2 id="overlay-title">{t.gameOver}</h2>
-                <p className="final-score">
-                  {score} <span className="muted small">{meta.scoreLabel}</span>
-                </p>
-                {newBest ? (
-                  <p className="new-best">★ {t.newBest}</p>
-                ) : (
-                  <p className="muted">
-                    {t.best}: {best}
-                  </p>
+            {status !== 'running' && (
+              <div className="overlay" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+                {status === 'loading' && <p id="overlay-title">{t.loading}</p>}
+                {status === 'error' && (
+                  <>
+                    <p id="overlay-title">{t.loadError}</p>
+                    <a className="btn btn-accent" href={href.home()}>
+                      {t.backToHome}
+                    </a>
+                  </>
                 )}
-                <button type="button" className="btn btn-accent btn-lg" onClick={restart} autoFocus>
-                  {t.playAgain}
-                </button>
-                <a className="btn btn-ghost" href={href.home()}>
-                  {t.backToHome}
-                </a>
-              </>
+                {status === 'ready' && (
+                  <>
+                    <h2 id="overlay-title">{meta.title}</h2>
+                    <p className="muted overlay-extra">{meta.description}</p>
+                    <button type="button" className="btn btn-accent btn-lg" onClick={start} autoFocus>
+                      {t.start}
+                    </button>
+                    <p className="small muted overlay-extra">
+                      <span className="touch-only">{meta.controls.touch}</span>
+                      <span className="pointer-only">
+                        {meta.controls.keyboard}
+                        <br />
+                        {t.shortcutsHint}
+                      </span>
+                    </p>
+                  </>
+                )}
+                {status === 'paused' && (
+                  <>
+                    <h2 id="overlay-title">{t.paused}</h2>
+                    <button type="button" className="btn btn-accent btn-lg" onClick={resume} autoFocus>
+                      {t.resume}
+                    </button>
+                    <div className="row">
+                      <button type="button" className="btn btn-ghost" onClick={restart}>
+                        {t.restart}
+                      </button>
+                      <a className="btn btn-ghost" href={href.home()}>
+                        {t.backToHome}
+                      </a>
+                    </div>
+                  </>
+                )}
+                {status === 'over' && (
+                  <>
+                    <h2 id="overlay-title">{t.gameOver}</h2>
+                    <p className="final-score">
+                      {score} <span className="muted small">{meta.scoreLabel}</span>
+                    </p>
+                    {newBest ? (
+                      <p className="new-best">★ {t.newBest}</p>
+                    ) : (
+                      <p className="muted">
+                        {t.best}: {best}
+                      </p>
+                    )}
+                    <div className="row">
+                      <button type="button" className="btn btn-accent btn-lg" onClick={restart} autoFocus>
+                        {t.playAgain}
+                      </button>
+                      <a className="btn btn-ghost btn-lg" href={href.home()}>
+                        {t.home}
+                      </a>
+                    </div>
+                  </>
+                )}
+              </div>
             )}
+          </div>
+        </div>
+
+        {meta.input.dpad && prefs.showDpad && (
+          <div className="dpad" aria-label="Direction pad" role="group">
+            {dpad('up', 'Up', '▲')}
+            {dpad('left', 'Left', '◀')}
+            {dpad('right', 'Right', '▶')}
+            {dpad('down', 'Down', '▼')}
           </div>
         )}
       </div>
 
-      {meta.input.dpad && (
-        <div className="dpad" aria-label="Direction pad" role="group">
-          {dpad('up', 'Up', '▲')}
-          {dpad('left', 'Left', '◀')}
-          {dpad('right', 'Right', '▶')}
-          {dpad('down', 'Down', '▼')}
-        </div>
-      )}
-
-      {showControls && (
+      {prefs.showControlsHelp && (
         <p className="controls-help small muted">
           <span className="touch-only">{meta.controls.touch}</span>
           <span className="pointer-only">
-            {meta.controls.keyboard} · {t.pauseHint}
+            {meta.controls.keyboard} · {t.shortcutsHint}
           </span>
         </p>
       )}

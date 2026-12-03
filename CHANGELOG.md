@@ -2,6 +2,32 @@
 
 All notable changes are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-04
+
+Usability pass for phones and computers.
+
+### Changed
+
+- **Immersive game screen**: the site header and banners are hidden while playing; the HUD has Home, score, sound,
+  full screen and pause. Overlays now sit exactly over the board and trim extra text on small boards.
+- **Landscape phones**: slim HUD and the arrow pad beside the board. Snake's board grew from 152 px to ~330 px on a
+  sideways phone; Brick Breaker from 5% to 22% of the screen.
+- **Portrait phones**: boards are larger (iPhone SE Snake board from 246 px to 343 px), smaller arrow pad, and the
+  home screen uses compact rows so games are visible without scrolling.
+- Swipe, drag and tap **anywhere around the board**, so your thumb doesn't hide the game (Prism still requires taps
+  on the board).
+- 44 px minimum touch targets in the header and footer; no double-tap zoom on buttons; hover effects only on devices
+  that can hover; safe-area padding for notched phones in landscape.
+
+### Added
+
+- Sound toggle and full screen button in the HUD (full screen where the browser supports it).
+- Keyboard shortcuts: **M** sound, **F** full screen, **R** restart (paused or game over).
+- Screen stays awake while playing (Wake Lock API where available).
+- Short vibrations on key moments on supporting phones, with a Settings toggle.
+- Settings toggle for the on-screen arrow pad.
+- The mouse cursor hides over paddle games while playing.
+
 ## [0.3.0] — 2026-12-04
 
 ### Added

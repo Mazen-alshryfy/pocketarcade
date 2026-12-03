@@ -26,10 +26,23 @@ export function About({ section }: { section?: string }) {
           </li>
         ))}
       </ul>
-      <p>
-        In every game: <kbd>P</kbd> or <kbd>Esc</kbd> pauses, <kbd>Space</kbd> starts. Games pause automatically when
-        you switch tabs or apps and only resume when you choose to.
-      </p>
+      <h3>Keyboard shortcuts (all games)</h3>
+      <ul>
+        <li>
+          <kbd>Space</kbd> start · <kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>P</kbd> resume
+        </li>
+        <li>
+          <kbd>R</kbd> restart (when paused or after game over) · <kbd>M</kbd> sound on/off · <kbd>F</kbd> full
+          screen
+        </li>
+      </ul>
+      <h3>On phones and tablets</h3>
+      <ul>
+        <li>Swipe, drag or tap anywhere around the game — your thumb doesn’t need to cover the board.</li>
+        <li>Turn your phone sideways for a bigger board in Snake, Tile Fuse and Prism.</li>
+        <li>The screen stays awake while you play. Games pause when you switch apps and resume only when you choose.</li>
+        <li>The arrow pad and vibration can be turned off in Settings.</li>
+      </ul>
 
       <h2 id="install">Install on your device</h2>
       <ul>

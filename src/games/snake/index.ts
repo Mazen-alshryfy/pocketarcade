@@ -2,7 +2,7 @@ import type { Game, GameContext, InputAction } from '../shared/contract';
 import { createLoop } from '../shared/loop';
 import { clear, palette, prepareContext } from '../shared/canvas';
 import { createRng } from '../shared/math';
-import { beep } from '../shared/sound';
+import { beep, haptic } from '../shared/sound';
 import { createSnakeState, queueDirection, stepSnake, ticksPerSecond, type SnakeState } from './logic';
 
 export const COLS = 20;
@@ -26,6 +26,7 @@ export default function createSnake(ctx: GameContext): Game {
       if (ev === 'ate') {
         ctx.onScore(state.score);
         beep(ctx.settings.sound, 660, 50);
+        haptic(ctx.settings.vibration, 10);
       } else if (ev === 'died' || ev === 'won') {
         beep(ctx.settings.sound, ev === 'won' ? 880 : 110, 250, 'sawtooth');
         loop.stop();

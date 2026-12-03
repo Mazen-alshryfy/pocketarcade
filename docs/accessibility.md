@@ -19,6 +19,12 @@ PocketArcade aims to be playable and understandable by as many people as possibl
 - **No surprise resumes.** Games pause when you switch away and only resume when you press *Resume*.
 - **Sound is optional** and never required to play.
 - A *Skip to content* button is available to keyboard users.
+- **Keyboard shortcuts** in every game: Space start, P/Esc pause, R restart, M sound, F full screen.
+- **Comfortable touch play.** Swipes and drags work anywhere around the board, so fingers don't cover the game. The
+  on-screen arrow pad can be hidden, and vibration can be switched off, in Settings.
+- **Screen stays awake** during play (where the Wake Lock API is available).
+- **Orientation-friendly.** Every game works in portrait and landscape; landscape moves the arrow pad beside the
+  board.
 
 ## Known limitations
 

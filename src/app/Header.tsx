@@ -2,10 +2,10 @@ import { href } from './router';
 import { t } from './strings';
 import { useInstallPrompt } from '../pwa/useInstallPrompt';
 
-export function Header({ compact = false }: { compact?: boolean }) {
+export function Header() {
   const install = useInstallPrompt();
   return (
-    <header className={`site-header${compact ? ' compact' : ''}`}>
+    <header className="site-header">
       <a className="brand" href={href.home()} aria-label={`${t.appName} home`}>
         <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
         <span>{t.appName}</span>

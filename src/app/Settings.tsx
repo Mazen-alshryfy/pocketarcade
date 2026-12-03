@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { clearAll, isPersistent } from '../storage/safeStorage';
 import { DEFAULT_PREFERENCES } from '../storage/preferences';
+import { canVibrate } from '../games/shared/sound';
 import { usePreferences } from './preferences';
 import { href } from './router';
 import { t } from './strings';
@@ -38,6 +39,28 @@ export function Settings() {
             <option value="reduced">Reduced</option>
             <option value="full">Full</option>
           </select>
+        </label>
+
+        {canVibrate() && (
+          <label className="setting">
+            <span>
+              <strong>Vibration</strong>
+              <span className="muted small">Short buzzes when you score, lose a life or finish.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={prefs.vibration}
+              onChange={(e) => update({ vibration: e.target.checked })}
+            />
+          </label>
+        )}
+
+        <label className="setting">
+          <span>
+            <strong>On-screen arrow pad</strong>
+            <span className="muted small">Arrow buttons for Snake and Tile Fuse on touch screens. Swiping always works.</span>
+          </span>
+          <input type="checkbox" checked={prefs.showDpad} onChange={(e) => update({ showDpad: e.target.checked })} />
         </label>
 
         <label className="setting">

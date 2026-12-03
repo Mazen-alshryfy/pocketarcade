@@ -3,7 +3,7 @@ import { createLoop } from '../shared/loop';
 import { palette, prepareContext, roundRectPath } from '../shared/canvas';
 import { dailyLabel, dailySeed } from '../shared/daily';
 import { clamp, createRng } from '../shared/math';
-import { beep } from '../shared/sound';
+import { beep, haptic } from '../shared/sound';
 import {
   COLOR_LETTER,
   DAILY_SPECS,
@@ -103,6 +103,7 @@ export default function createPrism(ctx: GameContext): Game {
       ctx.onScore(total);
       celebrate = ctx.settings.reducedMotion ? 0.6 : CELEBRATE_S;
       beep(ctx.settings.sound, 660, 90, 'triangle');
+      haptic(ctx.settings.vibration, [20, 40, 30]);
       setTimeout(() => beep(ctx.settings.sound, 990, 140, 'triangle'), 100);
     } else {
       beep(ctx.settings.sound, 340 + (moves % 4) * 30, 35, 'sine');

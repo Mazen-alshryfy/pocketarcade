@@ -2,7 +2,7 @@ import type { Game, GameContext, InputAction } from '../shared/contract';
 import { createLoop } from '../shared/loop';
 import { palette, prepareContext } from '../shared/canvas';
 import { createRng } from '../shared/math';
-import { beep } from '../shared/sound';
+import { beep, haptic } from '../shared/sound';
 import { createOrbitState, H, launch, STAR_RADIUS, stepOrbit, W, type OrbitState } from './logic';
 
 const PLANET_COLORS = [
@@ -42,6 +42,7 @@ export default function createOrbitHop(ctx: GameContext): Game {
     for (const e of events) {
       if (e === 'capture') {
         beep(ctx.settings.sound, 520 + Math.min(s.maxIndex, 20) * 15, 70, 'triangle');
+        haptic(ctx.settings.vibration, 15);
         if (!ctx.settings.reducedMotion) flash = 0.25;
         ctx.onScore(s.score);
         status();

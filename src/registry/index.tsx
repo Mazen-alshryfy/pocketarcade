@@ -19,6 +19,8 @@ export interface GameMeta {
     dpad?: boolean;
     /** Fire the primary action on touch-down (timing games). */
     tapOnDown?: boolean;
+    /** Only accept touches on the board itself (grid puzzles). */
+    precise?: boolean;
   };
   /** Unit used in score text, e.g. "points". */
   scoreLabel: string;
@@ -156,7 +158,7 @@ export const games: GameMeta[] = [
     width: 480,
     height: 480,
     controls: { touch: 'Tap a mirror to flip it', keyboard: 'Arrows to move · Space to flip' },
-    input: { track: true },
+    input: { track: true, precise: true },
     scoreLabel: 'points',
     preview: svg(
       <>

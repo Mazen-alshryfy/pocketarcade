@@ -20,8 +20,10 @@ account, no ads, no tracking. Add it to your home screen and it keeps working of
 | **Orbit Hop** — time your launch and hop from orbit to orbit | Tap anywhere | Space or ↑ |
 | **Prism** — daily light puzzle: flip mirrors, mix coloured beams, light every target | Tap a mirror | Arrows + Space |
 
-In every game, <kbd>P</kbd> or <kbd>Esc</kbd> pauses and <kbd>Space</kbd> starts. Games pause automatically when you
-switch away and only resume when you choose to.
+In every game: <kbd>Space</kbd> starts, <kbd>P</kbd>/<kbd>Esc</kbd> pauses, <kbd>R</kbd> restarts, <kbd>M</kbd> toggles sound and
+<kbd>F</kbd> goes full screen. On phones you can swipe or drag anywhere around the board, turn sideways for a bigger
+view, and the screen stays awake while you play. Games pause automatically when you switch away and only resume when
+you choose to.
 
 ## Features
 
